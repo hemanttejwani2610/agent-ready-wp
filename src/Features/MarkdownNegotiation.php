@@ -127,7 +127,9 @@ class MarkdownNegotiation {
 		header( 'Vary: Accept' );
 		header( 'x-markdown-tokens: ' . $token_estimate );
 		header( 'Content-Signal: ai-train=yes, search=yes, ai-input=yes' );
-		header( 'Cache-Control: public, max-age=3600' );
+		// Never let CDNs or reverse proxies cache the markdown response —
+		// only the browser's own cache is allowed (private).
+		header( 'Cache-Control: private, no-store' );
 
 		echo $markdown; // phpcs:ignore WordPress.Security.EscapeOutput
 		exit;

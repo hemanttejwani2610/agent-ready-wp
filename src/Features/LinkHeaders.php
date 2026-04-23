@@ -31,6 +31,10 @@ class LinkHeaders {
 			return;
 		}
 
+		// Tell every cache layer (Cloudflare, Varnish, WP Rocket, etc.) that the
+		// response varies by Accept header, so HTML and Markdown are cached separately.
+		header( 'Vary: Accept', false );
+
 		$home = home_url();
 
 		// AI context summary.
