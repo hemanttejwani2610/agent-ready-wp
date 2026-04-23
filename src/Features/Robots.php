@@ -98,10 +98,6 @@ class Robots {
 		$lines[] = '';
 		$lines[] = 'User-agent: *';
 		$lines[] = "Content-Signal: ai-train={$ai_train}, ai-input={$ai_input}, search={$search}";
-		$lines[] = '';
-		$lines[] = '# MCP Server Card Discovery';
-		$lines[] = 'MCP-Server-Card: ' . home_url( '/.well-known/mcp/server-card.json' );
-		$lines[] = 'Agent-Skills: ' . home_url( '/.well-known/agent-skills/index.json' );
 
 		return implode( "\n", $lines );
 	}

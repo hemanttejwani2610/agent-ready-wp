@@ -7,20 +7,27 @@ defined( 'ABSPATH' ) || exit;
 /**
  * AI Readiness Scanner — scores the site 0–100.
  *
- * Three pillars and their checks (total = 100):
+ * Pillars and checks (total weight = 100):
  *
  *   Discoverability
- *     llms_txt          15  — /llms.txt served
- *     json_ld           20  — JSON-LD structured data injected
- *     heading_structure 10  — H1/H2 headings in content
- *     internal_linking   5  — internal links between pages
+ *     llms_txt          11  — /llms.txt served
+ *     json_ld           15  — JSON-LD structured data injected
+ *     heading_structure  8  — H1/H2 headings in content
+ *     internal_linking   4  — internal links between pages
  *
  *   Content Accessibility
- *     markdown_negotiation 20  — Accept: text/markdown → text/markdown response
+ *     markdown_negotiation 15  — Accept: text/markdown → text/markdown response
  *
  *   Bot Access Control
- *     robots_rules     15  — AI bot allow rules in robots.txt
- *     content_signals  15  — Content-Signal directive in robots.txt
+ *     robots_rules     11  — AI bot allow rules in robots.txt
+ *     content_signals  11  — Content-Signal directive in robots.txt
+ *
+ *   Agent Identity
+ *     link_headers      8  — HTTP Link headers on responses
+ *     mcp_card          5  — /.well-known/mcp/server-card.json
+ *     a2a_card          4  — /.well-known/agent.json
+ *     agent_skills      3  — /.well-known/agent-skills/index.json
+ *     agent_auth        5  — Agent-Auth header / /.well-known/agent-auth
  */
 class Scanner {
 
@@ -61,17 +68,24 @@ class Scanner {
 	private function run_checks(): array {
 		return [
 			// Discoverability
-			'llms_txt'             => $this->check( 'llms.txt File',                 (bool) get_option( 'agent_ready_enable_llms_txt', false ),             15, 'No /llms.txt served.',                                            'Enable llms.txt in Agent Ready → llms.txt Editor.' ),
-			'json_ld'              => $this->check( 'JSON-LD Structured Data',        (bool) get_option( 'agent_ready_enable_schema', false ),               20, 'No JSON-LD schema injected.',                                     'Enable Schema in Agent Ready → Schema Settings.' ),
+			'llms_txt'             => $this->check( 'llms.txt File',                 (bool) get_option( 'agent_ready_enable_llms_txt', false ),             11, 'No /llms.txt served.',                                             'Enable llms.txt in Agent Ready → llms.txt.' ),
+			'json_ld'              => $this->check( 'JSON-LD Structured Data',        (bool) get_option( 'agent_ready_enable_schema', false ),               15, 'No JSON-LD schema injected.',                                      'Enable Schema in Agent Ready → Schema.' ),
 			'heading_structure'    => $this->check_headings(),
 			'internal_linking'     => $this->check_linking(),
 
 			// Content Accessibility
-			'markdown_negotiation' => $this->check( 'Markdown Negotiation',          (bool) get_option( 'agent_ready_enable_markdown_negotiation', true ),  20, 'Site does not serve Markdown on Accept: text/markdown.',          'Enable Markdown Negotiation in Agent Ready → Markdown.' ),
+			'markdown_negotiation' => $this->check( 'Markdown Negotiation',          (bool) get_option( 'agent_ready_enable_markdown_negotiation', true ),  15, 'Site does not serve Markdown on Accept: text/markdown.',           'Enable Markdown Negotiation in Agent Ready → Markdown.' ),
 
 			// Bot Access Control
-			'robots_rules'         => $this->check( 'AI Bot Rules in robots.txt',    (bool) get_option( 'agent_ready_enable_robots_rules', false ),         15, 'No AI bot allow rules in robots.txt.',                            'Enable AI Robots Rules in Agent Ready → Robots.' ),
-			'content_signals'      => $this->check( 'Content Signals in robots.txt', (bool) get_option( 'agent_ready_enable_content_signals', false ),      15, 'No Content-Signal directive in robots.txt (contentsignals.org).', 'Enable Content Signals in Agent Ready → Robots.' ),
+			'robots_rules'         => $this->check( 'AI Bot Rules in robots.txt',    (bool) get_option( 'agent_ready_enable_robots_rules', false ),         11, 'No AI bot allow rules in robots.txt.',                             'Enable AI Bot Rules in Agent Ready → Robots.' ),
+			'content_signals'      => $this->check( 'Content Signals in robots.txt', (bool) get_option( 'agent_ready_enable_content_signals', false ),      11, 'No Content-Signal directive in robots.txt (contentsignals.org).',  'Enable Content Signals in Agent Ready → Robots.' ),
+
+			// Agent Identity
+			'link_headers'         => $this->check( 'HTTP Link Headers',             (bool) get_option( 'agent_ready_enable_link_headers', true ),           8, 'No HTTP Link headers served.',                                     'Enable Link Headers in Agent Ready → Link Headers.' ),
+			'mcp_card'             => $this->check( 'MCP Server Card',               (bool) get_option( 'agent_ready_enable_mcp_card', true ),               5, 'No /.well-known/mcp/server-card.json endpoint.',                   'Enable MCP Card in Agent Ready → Well-Known.' ),
+			'a2a_card'             => $this->check( 'A2A Agent Card',                (bool) get_option( 'agent_ready_enable_a2a_card', true ),               4, 'No /.well-known/agent.json endpoint.',                             'Enable A2A Card in Agent Ready → Well-Known.' ),
+			'agent_skills'         => $this->check( 'Agent Skills',                  (bool) get_option( 'agent_ready_enable_agent_skills', true ),           3, 'No /.well-known/agent-skills/index.json endpoint.',                'Enable Agent Skills in Agent Ready → Well-Known.' ),
+			'agent_auth'           => $this->check( 'Web Bot Auth',                  (bool) get_option( 'agent_ready_enable_agent_auth', true ),             5, 'No Agent-Auth header on responses.',                               'Enable Agent Auth in Agent Ready → Link Headers.' ),
 		];
 	}
 

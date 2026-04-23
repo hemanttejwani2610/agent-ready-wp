@@ -8,6 +8,9 @@ use AgentReady\Features\LLMS;
 use AgentReady\Features\Robots;
 use AgentReady\Features\Schema;
 use AgentReady\Features\MarkdownNegotiation;
+use AgentReady\Features\LinkHeaders;
+use AgentReady\Features\WellKnown;
+use AgentReady\Features\AgentAuth;
 use AgentReady\Features\AIPage;
 use AgentReady\Admin\Admin;
 
@@ -41,6 +44,9 @@ final class Plugin {
 			'robots'               => new Robots(),
 			'schema'               => new Schema(),
 			'markdown_negotiation' => new MarkdownNegotiation(),
+			'link_headers'         => new LinkHeaders(),
+			'well_known'           => new WellKnown(),
+			'agent_auth'           => new AgentAuth(),
 			'ai_page'              => new AIPage(),
 			'admin'                => new Admin(),
 		];
@@ -73,6 +79,12 @@ final class Plugin {
 			'cs_search'                   => true,
 			'enable_schema'               => true,
 			'enable_markdown_negotiation' => true,
+			'enable_link_headers'         => true,
+			'enable_mcp_card'             => true,
+			'enable_a2a_card'             => true,
+			'enable_agent_skills'         => true,
+			'enable_api_catalog'          => true,
+			'enable_agent_auth'           => true,
 			'llms_txt_content'            => '',
 			'schema_type'                 => 'auto',
 			'schema_custom_json'          => '',

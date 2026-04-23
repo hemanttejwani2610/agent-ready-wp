@@ -219,5 +219,38 @@
   letter-spacing: 0.05em;
 }
 
+/* Pillars grid — Dashboard */
+.ar-pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.ar-pillar-card {
+  background: #fff;
+  border: 1px solid var(--ar-border);
+  border-radius: var(--ar-radius);
+  padding: 16px;
+}
+.ar-pillar-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ar-muted);
+  margin: 0 0 10px;
+}
+.ar-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--ar-bg);
+  font-size: 0.825rem;
+}
+.ar-check-row:last-child { border-bottom: none; }
+.ar-check-row.ar-pass .ar-check-icon { color: var(--ar-success); }
+.ar-check-row.ar-fail .ar-check-icon { color: var(--ar-fail); }
+
 /* Form overrides */
 .form-table th { width: 220px; }

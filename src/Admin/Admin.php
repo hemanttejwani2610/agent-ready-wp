@@ -10,6 +10,9 @@ use AgentReady\Features\LLMS;
 use AgentReady\Features\Robots;
 use AgentReady\Features\Schema;
 use AgentReady\Features\AIPage;
+use AgentReady\Features\LinkHeaders;
+use AgentReady\Features\WellKnown;
+use AgentReady\Features\AgentAuth;
 
 /**
  * Registers the admin menu, enqueues assets, and renders all settings pages.
@@ -21,14 +24,16 @@ class Admin {
 
 	public function init(): void {
 		$this->pages = [
-			'agent-ready'         => [ 'title' => 'Dashboard',     'cb' => [ $this, 'page_dashboard' ] ],
-			'agent-ready-scanner' => [ 'title' => 'Scanner',       'cb' => [ $this, 'page_scanner' ] ],
-			'agent-ready-llms'    => [ 'title' => 'llms.txt',      'cb' => [ $this, 'page_llms' ] ],
-			'agent-ready-robots'  => [ 'title' => 'Robots',        'cb' => [ $this, 'page_robots' ] ],
-			'agent-ready-schema'  => [ 'title' => 'Schema',        'cb' => [ $this, 'page_schema' ] ],
-			'agent-ready-markdown'=> [ 'title' => 'Markdown',      'cb' => [ $this, 'page_markdown' ] ],
-			'agent-ready-ai-page' => [ 'title' => 'AI Page',       'cb' => [ $this, 'page_ai_page' ] ],
-			'agent-ready-content' => [ 'title' => 'Content Audit', 'cb' => [ $this, 'page_content' ] ],
+			'agent-ready'            => [ 'title' => 'Dashboard',     'cb' => [ $this, 'page_dashboard' ] ],
+			'agent-ready-scanner'    => [ 'title' => 'Scanner',       'cb' => [ $this, 'page_scanner' ] ],
+			'agent-ready-llms'       => [ 'title' => 'llms.txt',      'cb' => [ $this, 'page_llms' ] ],
+			'agent-ready-robots'     => [ 'title' => 'Robots',        'cb' => [ $this, 'page_robots' ] ],
+			'agent-ready-markdown'   => [ 'title' => 'Markdown',      'cb' => [ $this, 'page_markdown' ] ],
+			'agent-ready-schema'     => [ 'title' => 'Schema',        'cb' => [ $this, 'page_schema' ] ],
+			'agent-ready-well-known' => [ 'title' => 'Well-Known',    'cb' => [ $this, 'page_well_known' ] ],
+			'agent-ready-headers'    => [ 'title' => 'Link Headers',  'cb' => [ $this, 'page_headers' ] ],
+			'agent-ready-ai-page'    => [ 'title' => 'AI Page',       'cb' => [ $this, 'page_ai_page' ] ],
+			'agent-ready-content'    => [ 'title' => 'Content Audit', 'cb' => [ $this, 'page_content' ] ],
 		];
 
 		add_action( 'admin_menu',                                          [ $this, 'register_menu' ] );
@@ -81,6 +86,8 @@ class Admin {
 			'enable_llms_txt', 'enable_robots_rules', 'enable_content_signals',
 			'cs_ai_train', 'cs_ai_input', 'cs_search',
 			'enable_schema', 'enable_markdown_negotiation',
+			'enable_link_headers', 'enable_agent_auth',
+			'enable_mcp_card', 'enable_a2a_card', 'enable_agent_skills', 'enable_api_catalog',
 		];
 		foreach ( $checkboxes as $k ) {
 			update_option( 'agent_ready_' . $k, isset( $_POST[ $k ] ) );
@@ -147,29 +154,48 @@ class Admin {
 			</div>
 		</div>
 
-		<div class="ar-checks-grid">
-			<?php foreach ( $scan['checks'] as $check ) : ?>
-				<div class="ar-check-item <?php echo $check['pass'] ? 'ar-pass' : 'ar-fail'; ?>">
+		<?php
+		$pillars = [
+			'Discoverability'  => [ 'llms_txt', 'json_ld', 'heading_structure', 'internal_linking' ],
+			'Content Access'   => [ 'markdown_negotiation' ],
+			'Bot Access'       => [ 'robots_rules', 'content_signals' ],
+			'Agent Identity'   => [ 'link_headers', 'mcp_card', 'a2a_card', 'agent_skills', 'agent_auth' ],
+		];
+		?>
+		<div class="ar-pillars-grid">
+			<?php foreach ( $pillars as $pillar => $keys ) : ?>
+			<div class="ar-pillar-card">
+				<h3 class="ar-pillar-title"><?php echo esc_html( $pillar ); ?></h3>
+				<?php foreach ( $keys as $key ) :
+					$check = $scan['checks'][ $key ] ?? null;
+					if ( ! $check ) continue;
+				?>
+				<div class="ar-check-row <?php echo $check['pass'] ? 'ar-pass' : 'ar-fail'; ?>">
 					<span class="ar-check-icon"><?php echo $check['pass'] ? '✓' : '✗'; ?></span>
 					<span class="ar-check-label"><?php echo esc_html( $check['label'] ); ?></span>
-					<?php if ( ! $check['pass'] && $check['fix'] ) : ?>
-						<span class="ar-check-tip"><?php echo esc_html( $check['fix'] ); ?></span>
-					<?php endif; ?>
 				</div>
+				<?php endforeach; ?>
+			</div>
 			<?php endforeach; ?>
 		</div>
 
-		<h3><?php esc_html_e( 'Quick Toggles', 'agent-ready' ); ?></h3>
+		<h3><?php esc_html_e( 'Quick Settings', 'agent-ready' ); ?></h3>
 		<?php $this->settings_form_open( 'ar_save_settings' ); ?>
 		<table class="form-table">
 			<tr><th colspan="2"><strong>Discoverability</strong></th></tr>
 			<?php $this->toggle_row( 'enable_llms_txt',             'llms.txt',             'Serve /llms.txt for AI agents' ); ?>
 			<?php $this->toggle_row( 'enable_schema',               'JSON-LD Schema',       'Inject structured data in page head' ); ?>
 			<tr><th colspan="2"><strong>Content Accessibility</strong></th></tr>
-			<?php $this->toggle_row( 'enable_markdown_negotiation', 'Markdown Negotiation', 'Serve Markdown on Accept: text/markdown + /index.md URLs' ); ?>
+			<?php $this->toggle_row( 'enable_markdown_negotiation', 'Markdown Negotiation', 'Serve Markdown on Accept: text/markdown' ); ?>
 			<tr><th colspan="2"><strong>Bot Access Control</strong></th></tr>
-			<?php $this->toggle_row( 'enable_robots_rules',         'AI Bot Rules',         'Append GPTBot / ClaudeBot / PerplexityBot rules to robots.txt' ); ?>
-			<?php $this->toggle_row( 'enable_content_signals',      'Content Signals',      'Add Content-Signal directive to robots.txt (contentsignals.org)' ); ?>
+			<?php $this->toggle_row( 'enable_robots_rules',         'AI Bot Rules',         'Append GPTBot / ClaudeBot rules to robots.txt' ); ?>
+			<?php $this->toggle_row( 'enable_content_signals',      'Content Signals',      'Add Content-Signal directive to robots.txt' ); ?>
+			<tr><th colspan="2"><strong>Agent Identity</strong></th></tr>
+			<?php $this->toggle_row( 'enable_link_headers',         'Link Headers',         'Add HTTP Link headers to every response' ); ?>
+			<?php $this->toggle_row( 'enable_mcp_card',             'MCP Server Card',      'Serve /.well-known/mcp/server-card.json' ); ?>
+			<?php $this->toggle_row( 'enable_a2a_card',             'A2A Agent Card',       'Serve /.well-known/agent.json' ); ?>
+			<?php $this->toggle_row( 'enable_agent_skills',         'Agent Skills',         'Serve /.well-known/agent-skills/index.json' ); ?>
+			<?php $this->toggle_row( 'enable_agent_auth',           'Web Bot Auth',         'Add Agent-Auth header to responses' ); ?>
 		</table>
 		<?php submit_button( 'Save Settings' ); ?>
 		</form>
@@ -198,9 +224,10 @@ class Admin {
 
 		<?php
 		$pillars = [
-			'Discoverability'     => [ 'llms_txt', 'json_ld', 'heading_structure', 'internal_linking' ],
+			'Discoverability'    => [ 'llms_txt', 'json_ld', 'heading_structure', 'internal_linking' ],
 			'Content Accessibility' => [ 'markdown_negotiation' ],
-			'Bot Access Control'  => [ 'robots_rules', 'content_signals' ],
+			'Bot Access Control' => [ 'robots_rules', 'content_signals' ],
+			'Agent Identity'     => [ 'link_headers', 'mcp_card', 'a2a_card', 'agent_skills', 'agent_auth' ],
 		];
 		foreach ( $pillars as $pillar => $keys ) :
 		?>
@@ -292,6 +319,35 @@ class Admin {
 		<?php $this->footer();
 	}
 
+	public function page_markdown(): void {
+		$saved = $this->flash( 'saved' );
+		$this->header( 'Markdown Negotiation' );
+		?>
+		<?php if ( $saved ) $this->notice( 'Settings saved.' ); ?>
+
+		<p>When an AI agent sends <code>Accept: text/markdown</code>, your site will respond with <code>Content-Type: text/markdown</code> instead of HTML. This is the <strong>Markdown for Agents</strong> protocol required by isitagentready.com and the Cloudflare AI spec.</p>
+
+		<?php $this->settings_form_open( 'ar_save_settings' ); ?>
+		<table class="form-table">
+			<?php $this->toggle_row( 'enable_markdown_negotiation', 'Enable Markdown Negotiation', 'Serve text/markdown when Accept: text/markdown header is present' ); ?>
+		</table>
+		<?php submit_button( 'Save' ); ?>
+		</form>
+
+		<h3>How It Works</h3>
+		<ul>
+			<li><strong>Trigger 1:</strong> Request includes <code>Accept: text/markdown</code> → current page is served as Markdown.</li>
+			<li><strong>Trigger 2:</strong> URL ends with <code>/index.md</code> (e.g. <code>/about/index.md</code>) → that page is served as Markdown.</li>
+			<li>HTML stays the default for browsers — no change for regular visitors.</li>
+			<li>Response includes <code>x-markdown-tokens</code>, <code>Vary: Accept</code>, and <code>Content-Signal</code> headers.</li>
+		</ul>
+
+		<h3>Test It</h3>
+		<pre class="ar-preview">curl -H "Accept: text/markdown" <?php echo esc_url( home_url( '/' ) ); ?></pre>
+		<p>Or open: <a href="<?php echo esc_url( home_url( '/index.md' ) ); ?>" target="_blank"><?php echo esc_url( home_url( '/index.md' ) ); ?></a></p>
+		<?php $this->footer();
+	}
+
 	public function page_schema(): void {
 		$saved  = $this->flash( 'saved' );
 		$schema = new Schema();
@@ -330,33 +386,117 @@ class Admin {
 		<?php $this->footer();
 	}
 
-	public function page_markdown(): void {
+	public function page_well_known(): void {
 		$saved = $this->flash( 'saved' );
-		$this->header( 'Markdown Negotiation' );
+		$wk    = new WellKnown();
+		$home  = home_url();
+		$this->header( 'Well-Known Agent Endpoints' );
 		?>
 		<?php if ( $saved ) $this->notice( 'Settings saved.' ); ?>
 
-		<p>When an AI agent sends <code>Accept: text/markdown</code>, your site will respond with <code>Content-Type: text/markdown</code> instead of HTML. This is the <strong>Markdown for Agents</strong> protocol required by isitagentready.com and the Cloudflare AI spec.</p>
+		<p>These <code>/.well-known/</code> endpoints let AI agents and tools discover your site's capabilities, identity, and available skills before interacting with it.</p>
+
+		<div class="ar-endpoint-grid">
+			<div class="ar-endpoint-card">
+				<span class="ar-endpoint-badge">MCP</span>
+				<strong>MCP Server Card</strong>
+				<code><?php echo esc_html( $home . '/.well-known/mcp/server-card.json' ); ?></code>
+				<p>Describes this site as an MCP-compatible resource with capabilities and available content.</p>
+				<a href="<?php echo esc_url( $home . '/.well-known/mcp/server-card.json' ); ?>" target="_blank" class="button button-small">View →</a>
+			</div>
+			<div class="ar-endpoint-card">
+				<span class="ar-endpoint-badge">A2A</span>
+				<strong>A2A Agent Card</strong>
+				<code><?php echo esc_html( $home . '/.well-known/agent.json' ); ?></code>
+				<p>Google Agent-to-Agent (A2A) protocol card describing skills and interaction modes.</p>
+				<a href="<?php echo esc_url( $home . '/.well-known/agent.json' ); ?>" target="_blank" class="button button-small">View →</a>
+			</div>
+			<div class="ar-endpoint-card">
+				<span class="ar-endpoint-badge">Skills</span>
+				<strong>Agent Skills</strong>
+				<code><?php echo esc_html( $home . '/.well-known/agent-skills/index.json' ); ?></code>
+				<p>Index of what this site can do — used by agent orchestrators for capability discovery.</p>
+				<a href="<?php echo esc_url( $home . '/.well-known/agent-skills/index.json' ); ?>" target="_blank" class="button button-small">View →</a>
+			</div>
+			<div class="ar-endpoint-card">
+				<span class="ar-endpoint-badge">API</span>
+				<strong>API Catalog</strong>
+				<code><?php echo esc_html( $home . '/.well-known/api-catalog' ); ?></code>
+				<p>Lists available APIs and machine-readable resources on this site.</p>
+				<a href="<?php echo esc_url( $home . '/.well-known/api-catalog' ); ?>" target="_blank" class="button button-small">View →</a>
+			</div>
+		</div>
 
 		<?php $this->settings_form_open( 'ar_save_settings' ); ?>
 		<table class="form-table">
-			<?php $this->toggle_row( 'enable_markdown_negotiation', 'Enable Markdown Negotiation', 'Serve text/markdown when Accept: text/markdown header is present' ); ?>
+			<?php $this->toggle_row( 'enable_mcp_card',     'MCP Server Card',    'Serve /.well-known/mcp/server-card.json' ); ?>
+			<?php $this->toggle_row( 'enable_a2a_card',     'A2A Agent Card',     'Serve /.well-known/agent.json (Google A2A protocol)' ); ?>
+			<?php $this->toggle_row( 'enable_agent_skills', 'Agent Skills',       'Serve /.well-known/agent-skills/index.json' ); ?>
+			<?php $this->toggle_row( 'enable_api_catalog',  'API Catalog',        'Serve /.well-known/api-catalog' ); ?>
 		</table>
 		<?php submit_button( 'Save' ); ?>
 		</form>
 
-		<h3>How It Works</h3>
-		<ul>
-			<li><strong>Trigger 1:</strong> Request includes <code>Accept: text/markdown</code> → current page is served as Markdown.</li>
-			<li><strong>Trigger 2:</strong> URL ends with <code>/index.md</code> (e.g. <code>/about/index.md</code>) → that page is served as Markdown.</li>
-			<li>HTML stays the default for browsers — no change for regular visitors.</li>
-			<li>Response headers include <code>x-markdown-tokens</code> (token estimate), <code>Vary: Accept</code>, and <code>Content-Signal</code>.</li>
-		</ul>
+		<div class="ar-two-col" style="margin-top:24px">
+			<div>
+				<h3>MCP Server Card Preview</h3>
+				<pre class="ar-preview"><?php echo esc_html( $wk->get_mcp_preview() ); ?></pre>
+			</div>
+			<div>
+				<h3>A2A Agent Card Preview</h3>
+				<pre class="ar-preview"><?php echo esc_html( $wk->get_a2a_preview() ); ?></pre>
+			</div>
+		</div>
+		<div class="ar-two-col" style="margin-top:24px">
+			<div>
+				<h3>Agent Skills Preview</h3>
+				<pre class="ar-preview"><?php echo esc_html( $wk->get_skills_preview() ); ?></pre>
+			</div>
+			<div>
+				<h3>API Catalog Preview</h3>
+				<pre class="ar-preview"><?php echo esc_html( $wk->get_catalog_preview() ); ?></pre>
+			</div>
+		</div>
+		<?php $this->footer();
+	}
+
+	public function page_headers(): void {
+		$saved      = $this->flash( 'saved' );
+		$lh         = new LinkHeaders();
+		$auth       = new AgentAuth();
+		$this->header( 'Link Headers &amp; Agent Auth' );
+		?>
+		<?php if ( $saved ) $this->notice( 'Settings saved.' ); ?>
+
+		<h3>HTTP Link Headers <span style="font-size:11px;font-weight:400;color:#64748b">— Discoverability</span></h3>
+		<p>Adds <code>Link</code> HTTP response headers to every page so AI agents can discover <code>llms.txt</code>, the sitemap, and the Markdown version of any page — without parsing HTML.</p>
+
+		<?php $this->settings_form_open( 'ar_save_settings' ); ?>
+		<table class="form-table">
+			<?php $this->toggle_row( 'enable_link_headers', 'Enable Link Headers', 'Add HTTP Link headers pointing to llms.txt, sitemap, and /index.md on every response' ); ?>
+		</table>
+		<?php submit_button( 'Save' ); ?>
+		</form>
+
+		<h3>Preview — Headers Added to Every Response</h3>
+		<pre class="ar-preview"><?php echo esc_html( $lh->get_preview() ); ?></pre>
+
+		<h3 style="margin-top:28px">Web Bot Auth <span style="font-size:11px;font-weight:400;color:#64748b">— Agent Authentication</span></h3>
+		<p>Adds an <code>Agent-Auth</code> HTTP response header and serves a <code>/.well-known/agent-auth</code> endpoint, signalling that this site supports agent authentication challenges.</p>
+
+		<?php $this->settings_form_open( 'ar_save_settings' ); ?>
+		<table class="form-table">
+			<?php $this->toggle_row( 'enable_agent_auth', 'Enable Web Bot Auth', 'Add Agent-Auth header and serve /.well-known/agent-auth' ); ?>
+		</table>
+		<?php submit_button( 'Save' ); ?>
+		</form>
+
+		<h3>Preview — Agent-Auth Header</h3>
+		<pre class="ar-preview"><?php echo esc_html( $auth->get_preview() ); ?></pre>
 
 		<h3>Test It</h3>
-		<p>Run this from your terminal to verify:</p>
-		<pre class="ar-preview">curl -H "Accept: text/markdown" <?php echo esc_url( home_url( '/' ) ); ?></pre>
-		<p>Or open: <a href="<?php echo esc_url( home_url( '/index.md' ) ); ?>" target="_blank"><?php echo esc_url( home_url( '/index.md' ) ); ?></a></p>
+		<pre class="ar-preview">curl -I <?php echo esc_url( home_url( '/' ) ); ?></pre>
+		<p>Look for <code>Link:</code> and <code>Agent-Auth:</code> in the response headers.</p>
 		<?php $this->footer();
 	}
 

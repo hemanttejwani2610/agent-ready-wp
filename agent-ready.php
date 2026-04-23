@@ -3,7 +3,7 @@
  * Plugin Name:       Agent Ready
  * Plugin URI:        https://agentready.dev
  * Description:       Makes WordPress sites optimized for AI agents — llms.txt, Markdown negotiation, structured data, bot access control, and readiness scoring.
- * Version:           3.0.0
+ * Version:           4.0.0
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            Agent Ready
@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'AGENT_READY_VERSION',  '3.0.0' );
+define( 'AGENT_READY_VERSION',  '4.0.0' );
 define( 'AGENT_READY_FILE',     __FILE__ );
 define( 'AGENT_READY_PATH',     plugin_dir_path( __FILE__ ) );
 define( 'AGENT_READY_URL',      plugin_dir_url( __FILE__ ) );
