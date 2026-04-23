@@ -582,15 +582,19 @@ class Admin {
 	// -------------------------------------------------------------------------
 
 	private function header( string $title ): void {
-		$score   = $this->scan()['score'];
+		// Read score from transient only — never trigger a fresh scan just for the badge.
+		$cached  = get_transient( 'agent_ready_scan_results' );
+		$score   = is_array( $cached ) ? ( $cached['score'] ?? null ) : null;
 		$current = sanitize_text_field( wp_unslash( $_GET['page'] ?? 'agent-ready' ) ); // phpcs:ignore
 		?>
 		<div class="wrap ar-wrap">
 		<div class="ar-page-header">
 			<h1 class="ar-page-title"><?php echo esc_html( $title ); ?></h1>
+			<?php if ( null !== $score ) : ?>
 			<a href="<?php echo esc_url( admin_url( 'admin.php?page=agent-ready-scanner' ) ); ?>" class="ar-mini-score">
 				Score: <strong><?php echo (int) $score; ?>/100</strong>
 			</a>
+			<?php endif; ?>
 		</div>
 		<nav class="ar-subnav">
 			<?php foreach ( $this->pages as $slug => $page ) :

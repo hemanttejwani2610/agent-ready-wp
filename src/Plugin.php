@@ -36,8 +36,10 @@ final class Plugin {
 	public function boot(): void {
 		$this->register_services();
 		$this->init_services();
-		// Flush rewrite rules once whenever the plugin version changes (covers updates).
-		add_action( 'wp_loaded', [ $this, 'maybe_flush_rewrites' ] );
+		// Flush rewrite rules once on admin_init when the plugin version changes (covers updates).
+		// admin_init fires after init (where rewrite rules are registered) and only in admin context,
+		// so it is lightweight and does not run on every frontend page load.
+		add_action( 'admin_init', [ $this, 'maybe_flush_rewrites' ] );
 	}
 
 	public function maybe_flush_rewrites(): void {

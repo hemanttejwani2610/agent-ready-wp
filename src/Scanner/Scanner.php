@@ -90,7 +90,14 @@ class Scanner {
 	}
 
 	private function check_headings(): array {
-		$posts = get_posts( [ 'post_type' => [ 'post', 'page' ], 'posts_per_page' => 20, 'post_status' => 'publish' ] );
+		$posts = get_posts( [
+			'post_type'              => [ 'post', 'page' ],
+			'posts_per_page'         => 20,
+			'post_status'            => 'publish',
+			'no_found_rows'          => true,
+			'update_post_meta_cache' => false,
+			'update_post_term_cache' => false,
+		] );
 		$total = count( $posts );
 		$good  = 0;
 
@@ -101,11 +108,18 @@ class Scanner {
 		}
 
 		$pass = $total === 0 || ( $good / $total ) >= 0.7;
-		return $this->check( 'Heading Structure (H1/H2)', $pass, 10, count( $posts ) - $good . ' post(s) lack H1/H2 headings.', 'Add H1/H2 headings to posts and pages.' );
+		return $this->check( 'Heading Structure (H1/H2)', $pass, 8, count( $posts ) - $good . ' post(s) lack H1/H2 headings.', 'Add H1/H2 headings to posts and pages.' );
 	}
 
 	private function check_linking(): array {
-		$posts  = get_posts( [ 'post_type' => [ 'post', 'page' ], 'posts_per_page' => 20, 'post_status' => 'publish' ] );
+		$posts  = get_posts( [
+			'post_type'              => [ 'post', 'page' ],
+			'posts_per_page'         => 20,
+			'post_status'            => 'publish',
+			'no_found_rows'          => true,
+			'update_post_meta_cache' => false,
+			'update_post_term_cache' => false,
+		] );
 		$total  = count( $posts );
 		$linked = 0;
 		$host   = preg_quote( wp_parse_url( home_url(), PHP_URL_HOST ), '/' );
