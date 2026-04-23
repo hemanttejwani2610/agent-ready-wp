@@ -27,7 +27,7 @@ class Admin {
 
 	private function scan(): array {
 		if ( null === $this->scan ) {
-			$this->scan = $this->scan();
+			$this->scan = ( new Scanner() )->run();
 		}
 		return $this->scan;
 	}
