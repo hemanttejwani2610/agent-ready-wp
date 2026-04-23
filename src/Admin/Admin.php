@@ -22,6 +22,16 @@ class Admin {
 	/** @var array<string, array{title:string, cb:callable}> */
 	private array $pages;
 
+	/** Lazy-loaded scan result — computed at most once per request. */
+	private ?array $scan = null;
+
+	private function scan(): array {
+		if ( null === $this->scan ) {
+			$this->scan = $this->scan();
+		}
+		return $this->scan;
+	}
+
 	public function init(): void {
 		$this->pages = [
 			'agent-ready'            => [ 'title' => 'Dashboard',     'cb' => [ $this, 'page_dashboard' ] ],
@@ -135,7 +145,7 @@ class Admin {
 	// -------------------------------------------------------------------------
 
 	public function page_dashboard(): void {
-		$scan  = ( new Scanner() )->run();
+		$scan  = $this->scan();
 		$saved = $this->flash( 'saved' );
 		$this->header( 'Dashboard' );
 		?>
@@ -204,7 +214,7 @@ class Admin {
 	}
 
 	public function page_scanner(): void {
-		$scan    = ( new Scanner() )->run();
+		$scan    = $this->scan();
 		$scanned = $this->flash( 'scanned' );
 		$this->header( 'AI Readiness Scanner' );
 		?>
@@ -572,7 +582,7 @@ class Admin {
 	// -------------------------------------------------------------------------
 
 	private function header( string $title ): void {
-		$score   = ( new Scanner() )->run()['score'];
+		$score   = $this->scan()['score'];
 		$current = sanitize_text_field( wp_unslash( $_GET['page'] ?? 'agent-ready' ) ); // phpcs:ignore
 		?>
 		<div class="wrap ar-wrap">

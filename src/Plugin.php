@@ -36,6 +36,15 @@ final class Plugin {
 	public function boot(): void {
 		$this->register_services();
 		$this->init_services();
+		// Flush rewrite rules once whenever the plugin version changes (covers updates).
+		add_action( 'wp_loaded', [ $this, 'maybe_flush_rewrites' ] );
+	}
+
+	public function maybe_flush_rewrites(): void {
+		if ( get_option( 'agent_ready_version' ) !== AGENT_READY_VERSION ) {
+			update_option( 'agent_ready_version', AGENT_READY_VERSION );
+			flush_rewrite_rules();
+		}
 	}
 
 	private function register_services(): void {
