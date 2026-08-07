@@ -3,7 +3,7 @@
  * Plugin Name:       Agent Ready
  * Plugin URI:        https://agentready.dev
  * Description:       Makes WordPress sites optimized for AI agents — llms.txt, Markdown negotiation, structured data, bot access control, and readiness scoring.
- * Version:           4.0.0
+ * Version:           5.0.0
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            Agent Ready
@@ -16,7 +16,28 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'AGENT_READY_VERSION',  '4.0.0' );
+// -----------------------------------------------------------------------------
+// Cache bypass for Markdown negotiation.
+//
+// Runs before plugins_loaded so PHP-based page caches (W3 Total Cache,
+// WP Super Cache, LiteSpeed Cache) see DONOTCACHEPAGE and skip serving
+// a cached HTML file when an AI agent sends Accept: text/markdown.
+// NOTE: Static-file caches (WP Rocket disk cache) bypass PHP entirely —
+// configure your caching plugin to exclude requests with Accept: text/markdown,
+// or point isitagentready.com at a URL with no page cache (e.g. /?nocache=1).
+// -----------------------------------------------------------------------------
+if (
+	! defined( 'DONOTCACHEPAGE' ) &&
+	isset( $_SERVER['HTTP_ACCEPT'] ) &&
+	(
+		str_contains( (string) $_SERVER['HTTP_ACCEPT'], 'text/markdown' ) ||
+		str_contains( (string) $_SERVER['HTTP_ACCEPT'], 'text/x-markdown' )
+	)
+) {
+	define( 'DONOTCACHEPAGE', true );
+}
+
+define( 'AGENT_READY_VERSION',  '5.0.0' );
 define( 'AGENT_READY_FILE',     __FILE__ );
 define( 'AGENT_READY_PATH',     plugin_dir_path( __FILE__ ) );
 define( 'AGENT_READY_URL',      plugin_dir_url( __FILE__ ) );

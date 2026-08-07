@@ -5,27 +5,32 @@ namespace AgentReady\Features;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Serves a virtual /llms.txt file.
+ * Serves /llms.txt and /llms-full.txt per the llmstxt.org spec.
+ *
+ * /llms.txt       — index with links and short descriptions (summary)
+ * /llms-full.txt  — full content of all pages/posts as plain text
  */
 class LLMS {
 
 	public function init(): void {
-		add_action( 'init', [ $this, 'add_rewrite_rule' ] );
-		add_filter( 'query_vars', [ $this, 'add_query_var' ] );
+		add_action( 'init',              [ $this, 'add_rewrite_rules' ] );
+		add_filter( 'query_vars',        [ $this, 'add_query_vars' ] );
 		add_action( 'template_redirect', [ $this, 'serve' ] );
 	}
 
-	public function add_rewrite_rule(): void {
-		add_rewrite_rule( '^llms\.txt$', 'index.php?agent_ready_llms_txt=1', 'top' );
+	public function add_rewrite_rules(): void {
+		add_rewrite_rule( '^llms\.txt$',      'index.php?agent_ready_llms=txt',  'top' );
+		add_rewrite_rule( '^llms-full\.txt$', 'index.php?agent_ready_llms=full', 'top' );
 	}
 
-	public function add_query_var( array $vars ): array {
-		$vars[] = 'agent_ready_llms_txt';
+	public function add_query_vars( array $vars ): array {
+		$vars[] = 'agent_ready_llms';
 		return $vars;
 	}
 
 	public function serve(): void {
-		if ( ! get_query_var( 'agent_ready_llms_txt' ) ) {
+		$type = get_query_var( 'agent_ready_llms' );
+		if ( ! $type ) {
 			return;
 		}
 
@@ -36,9 +41,18 @@ class LLMS {
 
 		header( 'Content-Type: text/plain; charset=UTF-8' );
 		header( 'Cache-Control: public, max-age=3600' );
-		echo $this->get_content(); // phpcs:ignore WordPress.Security.EscapeOutput
+
+		if ( $type === 'full' ) {
+			echo $this->generate_full(); // phpcs:ignore WordPress.Security.EscapeOutput
+		} else {
+			echo $this->get_content(); // phpcs:ignore WordPress.Security.EscapeOutput
+		}
 		exit;
 	}
+
+	// -------------------------------------------------------------------------
+	// llms.txt — index/summary
+	// -------------------------------------------------------------------------
 
 	public function get_content(): string {
 		$custom = (string) get_option( 'agent_ready_llms_txt_content', '' );
@@ -46,11 +60,11 @@ class LLMS {
 	}
 
 	public function generate(): string {
-		$name       = get_bloginfo( 'name' );
-		$desc       = get_bloginfo( 'description' );
-		$home       = home_url();
-		$email      = get_bloginfo( 'admin_email' );
-		$lang       = get_bloginfo( 'language' );
+		$name  = get_bloginfo( 'name' );
+		$desc  = get_bloginfo( 'description' );
+		$home  = home_url();
+		$lang  = get_bloginfo( 'language' );
+		$email = get_bloginfo( 'admin_email' );
 
 		$lines   = [];
 		$lines[] = "# {$name}";
@@ -61,32 +75,122 @@ class LLMS {
 			$lines[] = '';
 		}
 
-		$lines[] = '## Site Information';
-		$lines[] = "- **URL**: {$home}";
-		$lines[] = "- **Language**: {$lang}";
-		$lines[] = "- **Contact**: {$email}";
-		$lines[] = '';
+		// Key pages with descriptions — per llmstxt.org spec.
+		$pages = get_pages( [
+			'post_status'            => 'publish',
+			'number'                 => 10,
+			'update_post_meta_cache' => false,
+			'update_post_term_cache' => false,
+		] );
 
-		$lines[] = '## Key Pages';
-		foreach ( get_pages( [ 'post_status' => 'publish', 'number' => 10 ] ) as $page ) {
-			$lines[] = '- [' . esc_attr( get_the_title( $page ) ) . '](' . get_permalink( $page ) . ')';
-		}
-		$lines[] = '';
-
-		$posts = get_posts( [ 'post_type' => 'post', 'posts_per_page' => 5, 'post_status' => 'publish' ] );
-		if ( $posts ) {
-			$lines[] = '## Recent Content';
-			foreach ( $posts as $post ) {
-				$lines[] = '- [' . esc_attr( get_the_title( $post ) ) . '](' . get_permalink( $post ) . ')';
+		if ( $pages ) {
+			$lines[] = '## Key Pages';
+			$lines[] = '';
+			foreach ( $pages as $page ) {
+				$desc_text = $this->excerpt( $page->post_content, $page->post_excerpt );
+				$line      = '- [' . get_the_title( $page ) . '](' . get_permalink( $page ) . ')';
+				if ( $desc_text ) {
+					$line .= ': ' . $desc_text;
+				}
+				$lines[] = $line;
 			}
 			$lines[] = '';
 		}
 
+		// Recent posts with descriptions.
+		$posts = get_posts( [
+			'post_type'              => 'post',
+			'posts_per_page'         => 10,
+			'post_status'            => 'publish',
+			'no_found_rows'          => true,
+			'update_post_meta_cache' => false,
+			'update_post_term_cache' => false,
+		] );
+
+		if ( $posts ) {
+			$lines[] = '## Recent Posts';
+			$lines[] = '';
+			foreach ( $posts as $post ) {
+				$desc_text = $this->excerpt( $post->post_content, $post->post_excerpt );
+				$line      = '- [' . get_the_title( $post ) . '](' . get_permalink( $post ) . ')';
+				if ( $desc_text ) {
+					$line .= ': ' . $desc_text;
+				}
+				$lines[] = $line;
+			}
+			$lines[] = '';
+		}
+
+		$lines[] = '## Site Details';
+		$lines[] = '';
+		$lines[] = "- Language: {$lang}";
+		$lines[] = "- Contact: {$email}";
 		$lines[] = "- Sitemap: {$home}/wp-sitemap.xml";
+		$lines[] = "- Full content: {$home}/llms-full.txt";
 		$lines[] = '';
 		$lines[] = '---';
-		$lines[] = "Generated by Agent Ready WordPress Plugin";
+		$lines[] = 'Generated by Agent Ready WordPress Plugin';
 
 		return implode( "\n", $lines );
+	}
+
+	// -------------------------------------------------------------------------
+	// llms-full.txt — full content of every page/post
+	// -------------------------------------------------------------------------
+
+	public function generate_full(): string {
+		$name  = get_bloginfo( 'name' );
+		$desc  = get_bloginfo( 'description' );
+
+		$lines   = [];
+		$lines[] = "# {$name}";
+		$lines[] = '';
+		if ( $desc ) {
+			$lines[] = "> {$desc}";
+			$lines[] = '';
+		}
+
+		$posts = get_posts( [
+			'post_type'              => [ 'post', 'page' ],
+			'posts_per_page'         => 50,
+			'post_status'            => 'publish',
+			'orderby'                => 'modified',
+			'order'                  => 'DESC',
+			'no_found_rows'          => true,
+			'update_post_meta_cache' => false,
+			'update_post_term_cache' => false,
+		] );
+
+		foreach ( $posts as $post ) {
+			$content = wp_strip_all_tags( $post->post_content );
+			$content = preg_replace( '/\n{3,}/', "\n\n", trim( $content ) );
+
+			if ( empty( $content ) ) {
+				continue;
+			}
+
+			$lines[] = '---';
+			$lines[] = '';
+			$lines[] = '# ' . get_the_title( $post );
+			$lines[] = 'Source: ' . get_permalink( $post );
+			$lines[] = 'Date: ' . get_the_date( 'Y-m-d', $post );
+			$lines[] = '';
+			$lines[] = $content;
+			$lines[] = '';
+		}
+
+		return implode( "\n", $lines );
+	}
+
+	// -------------------------------------------------------------------------
+	// Helper
+	// -------------------------------------------------------------------------
+
+	private function excerpt( string $content, string $manual_excerpt = '' ): string {
+		if ( ! empty( trim( $manual_excerpt ) ) ) {
+			return wp_trim_words( wp_strip_all_tags( $manual_excerpt ), 20 );
+		}
+		$plain = wp_strip_all_tags( $content );
+		return wp_trim_words( $plain, 20 );
 	}
 }

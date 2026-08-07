@@ -5,11 +5,9 @@ namespace AgentReady\Admin;
 defined( 'ABSPATH' ) || exit;
 
 use AgentReady\Scanner\Scanner;
-use AgentReady\Support\ContentAnalyzer;
 use AgentReady\Features\LLMS;
 use AgentReady\Features\Robots;
 use AgentReady\Features\Schema;
-use AgentReady\Features\AIPage;
 use AgentReady\Features\LinkHeaders;
 use AgentReady\Features\WellKnown;
 use AgentReady\Features\AgentAuth;
@@ -42,18 +40,15 @@ class Admin {
 			'agent-ready-schema'     => [ 'title' => 'Schema',        'cb' => [ $this, 'page_schema' ] ],
 			'agent-ready-well-known' => [ 'title' => 'Well-Known',    'cb' => [ $this, 'page_well_known' ] ],
 			'agent-ready-headers'    => [ 'title' => 'Link Headers',  'cb' => [ $this, 'page_headers' ] ],
-			'agent-ready-ai-page'    => [ 'title' => 'AI Page',       'cb' => [ $this, 'page_ai_page' ] ],
-			'agent-ready-content'    => [ 'title' => 'Content Audit', 'cb' => [ $this, 'page_content' ] ],
 		];
 
 		add_action( 'admin_menu',                                          [ $this, 'register_menu' ] );
 		add_action( 'admin_enqueue_scripts',                               [ $this, 'enqueue_assets' ] );
 		add_filter( 'plugin_action_links_' . AGENT_READY_BASENAME,        [ $this, 'plugin_links' ] );
 
-		add_action( 'admin_post_ar_save_settings',  [ $this, 'handle_save_settings' ] );
-		add_action( 'admin_post_ar_save_llms',      [ $this, 'handle_save_llms' ] );
-		add_action( 'admin_post_ar_create_ai_page', [ $this, 'handle_create_ai_page' ] );
-		add_action( 'admin_post_ar_run_scan',        [ $this, 'handle_run_scan' ] );
+		add_action( 'admin_post_ar_save_settings', [ $this, 'handle_save_settings' ] );
+		add_action( 'admin_post_ar_save_llms',     [ $this, 'handle_save_llms' ] );
+		add_action( 'admin_post_ar_run_scan',      [ $this, 'handle_run_scan' ] );
 	}
 
 	// -------------------------------------------------------------------------
@@ -122,14 +117,6 @@ class Admin {
 		( new Scanner() )->invalidate();
 
 		$this->redirect_back( 'agent-ready-llms', 'saved=1' );
-	}
-
-	public function handle_create_ai_page(): void {
-		check_admin_referer( 'ar_create_ai_page' );
-		$this->cap_check();
-
-		$result = ( new AIPage() )->create();
-		$this->redirect_back( 'agent-ready-ai-page', 'status=' . ( $result['success'] ? 'created' : 'error' ) );
 	}
 
 	public function handle_run_scan(): void {
@@ -279,7 +266,11 @@ class Admin {
 		$this->header( 'llms.txt Editor' );
 		?>
 		<?php if ( $saved ) $this->notice( 'llms.txt saved.' ); ?>
-		<p><?php printf( 'Served at: <a href="%s" target="_blank">%s</a>', esc_url( home_url( '/llms.txt' ) ), esc_url( home_url( '/llms.txt' ) ) ); ?></p>
+		<p>
+			<?php printf( 'Summary index: <a href="%s" target="_blank">%s</a>', esc_url( home_url( '/llms.txt' ) ), esc_url( home_url( '/llms.txt' ) ) ); ?>
+			&nbsp;&nbsp;|&nbsp;&nbsp;
+			<?php printf( 'Full content: <a href="%s" target="_blank">%s</a>', esc_url( home_url( '/llms-full.txt' ) ), esc_url( home_url( '/llms-full.txt' ) ) ); ?>
+		</p>
 
 		<div class="ar-two-col">
 			<div class="ar-col">
@@ -507,73 +498,6 @@ class Admin {
 		<h3>Test It</h3>
 		<pre class="ar-preview">curl -I <?php echo esc_url( home_url( '/' ) ); ?></pre>
 		<p>Look for <code>Link:</code> and <code>Agent-Auth:</code> in the response headers.</p>
-		<?php $this->footer();
-	}
-
-	public function page_ai_page(): void {
-		$status  = sanitize_text_field( wp_unslash( $_GET['status'] ?? '' ) ); // phpcs:ignore
-		$ai_page = get_page_by_path( 'ai' );
-		$this->header( 'AI Landing Page' );
-		?>
-		<?php if ( $status === 'created' ) $this->notice( 'AI page created/updated!' ); ?>
-		<?php if ( $status === 'error' )   $this->notice( 'Error creating AI page. Please try again.', 'error' ); ?>
-
-		<?php if ( $ai_page ) : ?>
-			<div class="notice notice-info inline"><p>
-				Page exists: <a href="<?php echo esc_url( get_permalink( $ai_page ) ); ?>" target="_blank"><?php echo esc_url( get_permalink( $ai_page ) ); ?></a>
-				&nbsp;|&nbsp;<a href="<?php echo esc_url( get_edit_post_link( $ai_page ) ); ?>">Edit in Gutenberg</a>
-			</p></div>
-		<?php endif; ?>
-
-		<p>Creates a page at <code>/ai/</code> pre-filled with your site description, llms.txt link, sitemap, and key pages. Fully editable via Gutenberg after creation.</p>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-			<?php wp_nonce_field( 'ar_create_ai_page' ); ?>
-			<input type="hidden" name="action" value="ar_create_ai_page">
-			<?php submit_button( $ai_page ? 'Regenerate AI Page Content' : 'Create AI Landing Page (/ai/)' ); ?>
-		</form>
-		<?php $this->footer();
-	}
-
-	public function page_content(): void {
-		$report = ( new ContentAnalyzer() )->analyze();
-		$this->header( 'Content Structure Audit' );
-		?>
-		<div class="ar-scanner-summary">
-			<div class="ar-stat"><strong><?php echo (int) $report['total_posts']; ?></strong><span>Analyzed</span></div>
-			<div class="ar-stat"><strong><?php echo (int) $report['posts_with_issues']; ?></strong><span>With Issues</span></div>
-			<div class="ar-stat"><strong><?php echo (int) $report['total_issues']; ?></strong><span>Total Issues</span></div>
-		</div>
-
-		<?php if ( empty( $report['items'] ) ) : ?>
-			<?php $this->notice( 'No content issues detected — great job!' ); ?>
-		<?php else : ?>
-			<table class="widefat striped">
-				<thead><tr><th>Post / Page</th><th>Type</th><th>Issues</th></tr></thead>
-				<tbody>
-				<?php foreach ( $report['items'] as $item ) : ?>
-					<tr>
-						<td>
-							<a href="<?php echo esc_url( $item['url'] ); ?>" target="_blank"><?php echo esc_html( $item['title'] ); ?></a>
-							<div class="row-actions"><a href="<?php echo esc_url( (string) get_edit_post_link( $item['id'] ) ); ?>">Edit</a></div>
-						</td>
-						<td><code><?php echo esc_html( $item['type'] ); ?></code></td>
-						<td>
-							<ul class="ar-issue-list">
-							<?php foreach ( $item['issues'] as $issue ) : ?>
-								<li class="ar-severity-<?php echo esc_attr( $issue['severity'] ); ?>">
-									<strong><?php echo esc_html( ucfirst( $issue['severity'] ) ); ?>:</strong>
-									<?php echo esc_html( $issue['message'] ); ?>
-								</li>
-							<?php endforeach; ?>
-							</ul>
-						</td>
-					</tr>
-				<?php endforeach; ?>
-				</tbody>
-			</table>
-		<?php endif; ?>
-
-		<p class="description">Last analyzed: <?php echo esc_html( $report['analyzed_at'] ); ?></p>
 		<?php $this->footer();
 	}
 

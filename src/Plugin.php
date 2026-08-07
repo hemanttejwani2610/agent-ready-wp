@@ -11,7 +11,7 @@ use AgentReady\Features\MarkdownNegotiation;
 use AgentReady\Features\LinkHeaders;
 use AgentReady\Features\WellKnown;
 use AgentReady\Features\AgentAuth;
-use AgentReady\Features\AIPage;
+use AgentReady\Features\AINoIndex;
 use AgentReady\Admin\Admin;
 
 /**
@@ -58,7 +58,7 @@ final class Plugin {
 			'link_headers'         => new LinkHeaders(),
 			'well_known'           => new WellKnown(),
 			'agent_auth'           => new AgentAuth(),
-			'ai_page'              => new AIPage(),
+			'ai_noindex'           => new AINoIndex(),
 			'admin'                => new Admin(),
 		];
 	}

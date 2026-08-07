@@ -16,7 +16,16 @@
       "WebFetch(domain:blog.cloudflare.com)",
       "WebFetch(domain:github.com)",
       "Bash(zip -r agent-ready.zip agent-ready-wp/ --exclude \"*.zip\" --exclude \"*/.git/*\" --exclude \"*/node_modules/*\")",
-      "Bash(zip -r agent-ready-wp.zip agent-ready-wp --exclude \"*.git*\" --exclude \"*node_modules*\" --exclude \"*.DS_Store*\")"
+      "Bash(zip -r agent-ready-wp.zip agent-ready-wp --exclude \"*.git*\" --exclude \"*node_modules*\" --exclude \"*.DS_Store*\")",
+      "Bash(echo \"AIPage removed: $?\")",
+      "Bash(echo \"ContentAnalyzer removed: $?\")",
+      "Bash(zip -r '~/Desktop/agent-ready-wp-v5.0.0.zip' agent-ready-wp --exclude 'agent-ready-wp/.git/*' --exclude agent-ready-wp/.gitignore --exclude agent-ready-wp/.DS_Store --exclude '*/.DS_Store' --exclude 'agent-ready-wp/node_modules/*' --exclude 'agent-ready-wp/*.zip')",
+      "Read(//Users/hemanttejwani/Desktop/**)",
+      "WebFetch(domain:formvibes.com)",
+      "WebFetch(domain:docs.formvibes.com)",
+      "WebSearch",
+      "WebFetch(domain:contentsignals.org)",
+      "Bash(zip -r '~/Desktop/agent-ready-wp-v5.0.0.zip' agent-ready-wp --exclude 'agent-ready-wp/.git/*' --exclude agent-ready-wp/.gitignore --exclude agent-ready-wp/.DS_Store --exclude '*/.DS_Store' --exclude 'agent-ready-wp/.claude/*' --exclude 'agent-ready-wp/*.zip')"
     ]
   }
 }

@@ -35,10 +35,27 @@ class LinkHeaders {
 		// response varies by Accept header, so HTML and Markdown are cached separately.
 		header( 'Vary: Accept', false );
 
+		// Content language — lets agents know the language of the response.
+		$lang = str_replace( '_', '-', (string) get_bloginfo( 'language' ) );
+		if ( $lang ) {
+			header( 'Content-Language: ' . $lang );
+		}
+
+		// Last-Modified — content freshness signal for agents (singular pages only).
+		if ( is_singular() ) {
+			$post = get_queried_object();
+			if ( $post instanceof \WP_Post && ! empty( $post->post_modified_gmt ) ) {
+				header( 'Last-Modified: ' . gmdate( 'D, d M Y H:i:s', strtotime( $post->post_modified_gmt ) ) . ' GMT' );
+			}
+		}
+
 		$home = home_url();
 
 		// AI context summary.
 		header( sprintf( 'Link: <%s>; rel="describedby"; type="text/plain"', $home . '/llms.txt' ), false );
+
+		// Full content version.
+		header( sprintf( 'Link: <%s>; rel="describedby"; type="text/plain"', $home . '/llms-full.txt' ), false );
 
 		// Sitemap.
 		header( sprintf( 'Link: <%s>; rel="sitemap"; type="application/xml"', $home . '/wp-sitemap.xml' ), false );
